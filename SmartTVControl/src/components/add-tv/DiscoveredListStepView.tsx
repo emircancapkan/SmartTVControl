@@ -1,5 +1,6 @@
 import { ChevronRight, RotateCw, Tv } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText, PrimaryButton, SurfaceCard } from '@/components/ui';
 import { Radius, RemoraColors, Spacing } from '@/constants/theme';
@@ -9,19 +10,25 @@ export interface DiscoveredListStepViewProps {
   devices: DiscoveredTVPreview[];
   onSelectDevice: (device: DiscoveredTVPreview) => void;
   onScanAgain: () => void;
+  onManualConnect: (ip: string) => void;
 }
 
 export function DiscoveredListStepView({
   devices,
   onSelectDevice,
   onScanAgain,
+  onManualConnect,
 }: DiscoveredListStepViewProps) {
+  const [manualIp, setManualIp] = useState('');
+  const ipValid = /^(\d{1,3}\.){3}\d{1,3}$/.test(manualIp.trim());
   return (
     <View style={styles.container}>
       <View style={styles.headerCopy}>
         <AppText variant="title">Choose your TV</AppText>
         <AppText variant="body" tone="secondary">
-          {`${devices.length} television${devices.length === 1 ? '' : 's'} found nearby. Select the one you want to control.`}
+          {devices.length === 0
+            ? 'No televisions found. Make sure the TV is on and on the same Wi-Fi, or enter its IP below.'
+            : `${devices.length} television${devices.length === 1 ? '' : 's'} found nearby. Select the one you want to control.`}
         </AppText>
       </View>
 
@@ -82,6 +89,29 @@ export function DiscoveredListStepView({
           );
         })}
 
+        <SurfaceCard variant="surface" padding="three" style={styles.manualCard}>
+          <AppText variant="bodyMedium">Can't see your TV?</AppText>
+          <AppText variant="caption" tone="secondary">
+            Enter the TV's IP address (TV Settings → Network → Wi-Fi details).
+          </AppText>
+          <TextInput
+            value={manualIp}
+            onChangeText={setManualIp}
+            placeholder="192.168.1.50"
+            placeholderTextColor={RemoraColors.textSecondary}
+            keyboardType="numbers-and-punctuation"
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={styles.input}
+          />
+          <PrimaryButton
+            label="Connect by IP"
+            onPress={() => onManualConnect(manualIp.trim())}
+            disabled={!ipValid}
+            fullWidth
+          />
+        </SurfaceCard>
+
         <PrimaryButton
           label="Scan again"
           variant="secondary"
@@ -129,6 +159,16 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.8,
+  },
+  manualCard: { gap: Spacing.two },
+  input: {
+    height: 44,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: RemoraColors.border,
+    backgroundColor: RemoraColors.background,
+    color: RemoraColors.textPrimary,
+    paddingHorizontal: Spacing.sm,
   },
   scanAgainButton: {
     marginTop: Spacing.one,

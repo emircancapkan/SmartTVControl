@@ -8,11 +8,13 @@ import type { RemoteNavigationMode } from '@/types';
 export interface NavigationPadCardProps {
   mode: RemoteNavigationMode;
   onModeChange: (mode: RemoteNavigationMode) => void;
+  onKeyPress?: (key: 'up' | 'down' | 'left' | 'right' | 'ok') => void;
 }
 
 export function NavigationPadCard({
   mode,
   onModeChange,
+  onKeyPress,
 }: NavigationPadCardProps) {
   return (
     <SurfaceCard variant="surface" padding="three" style={styles.card}>
@@ -56,27 +58,47 @@ export function NavigationPadCard({
       {mode === 'dpad' ? (
         <View style={styles.padArea}>
           <View style={styles.dpadRing}>
-            <Pressable style={styles.dirButton} accessibilityLabel="Up">
+            <Pressable
+              style={styles.dirButton}
+              accessibilityLabel="Up"
+              onPress={() => onKeyPress?.('up')}
+            >
               <ChevronUp size={22} color={RemoraColors.textPrimary} />
             </Pressable>
 
             <View style={styles.middleRow}>
-              <Pressable style={styles.dirButton} accessibilityLabel="Left">
+              <Pressable
+              style={styles.dirButton}
+              accessibilityLabel="Left"
+              onPress={() => onKeyPress?.('left')}
+            >
                 <ChevronLeft size={22} color={RemoraColors.textPrimary} />
               </Pressable>
 
-              <Pressable style={styles.okCircle} accessibilityLabel="OK">
+              <Pressable
+                style={styles.okCircle}
+                accessibilityLabel="OK"
+                onPress={() => onKeyPress?.('ok')}
+              >
                 <AppText variant="bodyMedium" tone="accent" style={styles.okLabel}>
                   OK
                 </AppText>
               </Pressable>
 
-              <Pressable style={styles.dirButton} accessibilityLabel="Right">
+              <Pressable
+              style={styles.dirButton}
+              accessibilityLabel="Right"
+              onPress={() => onKeyPress?.('right')}
+            >
                 <ChevronRight size={22} color={RemoraColors.textPrimary} />
               </Pressable>
             </View>
 
-            <Pressable style={styles.dirButton} accessibilityLabel="Down">
+            <Pressable
+              style={styles.dirButton}
+              accessibilityLabel="Down"
+              onPress={() => onKeyPress?.('down')}
+            >
               <ChevronDown size={22} color={RemoraColors.textPrimary} />
             </Pressable>
           </View>

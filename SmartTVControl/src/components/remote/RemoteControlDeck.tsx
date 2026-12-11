@@ -22,16 +22,19 @@ import { ButtonGroupCard } from './ButtonGroupCard';
 export interface RemoteControlDeckProps {
   tvBrightness: number;
   phoneBrightness: number;
+  onKeyPress?: (id: string) => void;
 }
 
 export function RemoteControlDeck({
   tvBrightness,
   phoneBrightness,
+  onKeyPress,
 }: RemoteControlDeckProps) {
   return (
     <View style={styles.stack}>
       <ButtonGroupCard
         title="BASIC"
+        onKeyPress={onKeyPress}
         items={[
           {
             id: 'home',
@@ -58,6 +61,7 @@ export function RemoteControlDeck({
 
       <ButtonGroupCard
         title="AUDIO"
+        onKeyPress={onKeyPress}
         items={[
           {
             id: 'vol_down',
@@ -80,6 +84,7 @@ export function RemoteControlDeck({
 
       <ButtonGroupCard
         title="CHANNELS"
+        onKeyPress={onKeyPress}
         items={[
           {
             id: 'ch_down',
@@ -101,6 +106,7 @@ export function RemoteControlDeck({
 
       <ButtonGroupCard
         title="PLAYBACK"
+        onKeyPress={onKeyPress}
         items={[
           {
             id: 'prev',

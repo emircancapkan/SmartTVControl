@@ -1,3 +1,4 @@
+import * as Network from 'expo-network';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
@@ -10,13 +11,14 @@ import { ScanStepView } from '@/components/add-tv/ScanStepView';
 import { SetupProgressHeader } from '@/components/add-tv/SetupProgressHeader';
 import { ScreenContainer } from '@/components/ui';
 import {
-  DISCOVERED_TV_PREVIEWS,
   PLATFORM_SHORT_LABEL_MAP,
   ROOM_OPTIONS,
   TV_PLATFORMS,
 } from '@/constants/platforms';
+import { manualDevice, scanSubnet } from '@/services/tv/discovery';
+import { tvManager } from '@/services/tv/manager';
 import { useDeviceStore } from '@/stores';
-import type { DiscoveredTVPreview, TVPlatform } from '@/types';
+import type { DiscoveredTVPreview, TVDevice, TVPlatform } from '@/types';
 
 type SetupStep = 1 | 2 | 3 | 4 | 5;
 
@@ -43,10 +45,16 @@ export default function AddTvSetupFlowScreen() {
       TV_PLATFORMS.find((item) => item.platform === platform) ?? TV_PLATFORMS[0],
     [platform]
   );
-  const discoveredDevices = useMemo(
-    () => DISCOVERED_TV_PREVIEWS[platform] ?? [],
-    [platform]
-  );
+  const [discoveredDevices, setDiscoveredDevices] = useState<
+    DiscoveredTVPreview[]
+  >([]);
+  const [pairingPrompted, setPairingPrompted] = useState(false);
+  const [pairingError, setPairingError] = useState<string | null>(null);
+  const [pairingResult, setPairingResult] = useState<{
+    token: string | null;
+    port: number;
+  } | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const [step, setStep] = useState<SetupStep>(1);
   const [selectedDevice, setSelectedDevice] =
@@ -55,25 +63,77 @@ export default function AddTvSetupFlowScreen() {
   const [selectedRoom, setSelectedRoom] = useState<string>(ROOM_OPTIONS[0]);
   const [isSaving, setIsSaving] = useState(false);
 
+  // Step 1: real network scan (or IR preview list, which has no network).
   useEffect(() => {
     if (step !== 1) {
       return;
     }
-    const timer = setTimeout(() => {
-      setStep(2);
-    }, 1600);
-    return () => clearTimeout(timer);
-  }, [step]);
+    const signal = { cancelled: false };
+    (async () => {
+      let found: DiscoveredTVPreview[] = [];
+      try {
+        const localIp = await Network.getIpAddressAsync();
+        found = await scanSubnet(platform, localIp, signal);
+      } catch {
+        found = [];
+      }
+      if (!signal.cancelled) {
+        setDiscoveredDevices(found);
+        setStep(2);
+      }
+    })();
+    return () => {
+      signal.cancelled = true;
+    };
+  }, [step, platform]);
 
+  // Step 3: real pairing handshake with the TV.
   useEffect(() => {
-    if (step !== 3) {
+    if (step !== 3 || !selectedDevice) {
       return;
     }
-    const timer = setTimeout(() => {
-      setStep(4);
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, [step]);
+    let cancelled = false;
+    setPairingPrompted(false);
+    setPairingError(null);
+
+    const now = Date.now();
+    const draft: TVDevice = {
+      id: selectedDevice.id,
+      name: selectedDevice.name,
+      brand: selectedDevice.brand,
+      model: selectedDevice.model,
+      room: null,
+      platform: selectedDevice.platform,
+      connectionType: selectedDevice.connectionType,
+      ipAddress: selectedDevice.ipAddress,
+      port: null,
+      macAddress: null,
+      pairingToken: null,
+      irProfileId: null,
+      isFavorite: false,
+      lastConnectedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    tvManager
+      .connect(draft, () => !cancelled && setPairingPrompted(true))
+      .then((result) => {
+        if (cancelled) return;
+        setPairingResult({ token: result.pairingToken, port: result.port });
+        setStep(4);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setPairingError(
+          error instanceof Error ? error.message : 'Connection failed.'
+        );
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [step, selectedDevice, attempt]);
 
   const handleBack = () => {
     if (step === 1 || step === 2) {
@@ -85,6 +145,10 @@ export default function AddTvSetupFlowScreen() {
       return;
     }
     setStep(4);
+  };
+
+  const handleManualConnect = (ip: string) => {
+    handleSelectDiscovered(manualDevice(platform, ip));
   };
 
   const handleSelectDiscovered = (device: DiscoveredTVPreview) => {
@@ -109,6 +173,8 @@ export default function AddTvSetupFlowScreen() {
           platform: selectedDevice.platform,
           connectionType: selectedDevice.connectionType,
           ipAddress: selectedDevice.ipAddress,
+          port: pairingResult?.port ?? null,
+          pairingToken: pairingResult?.token ?? null,
         },
         db
       );
@@ -140,13 +206,20 @@ export default function AddTvSetupFlowScreen() {
           devices={discoveredDevices}
           onSelectDevice={handleSelectDiscovered}
           onScanAgain={() => setStep(1)}
+          onManualConnect={handleManualConnect}
         />
       ) : null}
 
       {step === 3 && activeDevice ? (
         <PairingStepView
           device={activeDevice}
-          onCancel={() => setStep(2)}
+          prompted={pairingPrompted}
+          error={pairingError}
+          onRetry={() => setAttempt((n) => n + 1)}
+          onCancel={() => {
+            tvManager.disconnect();
+            setStep(2);
+          }}
         />
       ) : null}
 

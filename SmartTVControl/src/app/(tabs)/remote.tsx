@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Tv } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { QuickAppsStrip } from '@/components/home/QuickAppsStrip';
 import { NavigationPadCard } from '@/components/remote/NavigationPadCard';
@@ -9,6 +9,8 @@ import { RemoteHeader } from '@/components/remote/RemoteHeader';
 import { AppHeader, EmptyStateCard, ScreenContainer } from '@/components/ui';
 import { RemoraColors, Spacing } from '@/constants/theme';
 import { useSelectedDevice } from '@/hooks/use-selected-device';
+import type { RemoteKey } from '@/services/tv/keys';
+import { tvManager } from '@/services/tv/manager';
 import { useDeviceStore, useRemoteUIStore } from '@/stores';
 
 export default function RemoteTabScreen() {
@@ -24,6 +26,18 @@ export default function RemoteTabScreen() {
   const phoneBrightnessPreview = useRemoteUIStore(
     (state) => state.phoneBrightnessPreview
   );
+
+  const run = (action: () => Promise<void>) => {
+    action().catch((error: unknown) => {
+      Alert.alert(
+        'TV command failed',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+    });
+  };
+  const press = (key: RemoteKey) => {
+    if (selectedDevice) run(() => tvManager.sendKey(selectedDevice, key));
+  };
 
   if (!selectedDevice) {
     return (
@@ -45,6 +59,7 @@ export default function RemoteTabScreen() {
       <RemoteHeader
         device={selectedDevice}
         onSwitchDevicePress={() => router.push('/(tabs)/devices')}
+        onPowerPress={() => press('power')}
       />
 
       <View style={styles.sections}>
@@ -54,16 +69,21 @@ export default function RemoteTabScreen() {
           uppercaseTitle
           actionLabel="Customize"
           onActionPress={() => router.push('/(tabs)/settings')}
+          onShortcutPress={(shortcut) =>
+            run(() => tvManager.launchApp(selectedDevice, shortcut.appId))
+          }
         />
 
         <NavigationPadCard
           mode={navigationMode}
           onModeChange={setNavigationMode}
+          onKeyPress={press}
         />
 
         <RemoteControlDeck
           tvBrightness={tvBrightnessPreview}
           phoneBrightness={phoneBrightnessPreview}
+          onKeyPress={(id) => press(id as RemoteKey)}
         />
       </View>
     </ScreenContainer>

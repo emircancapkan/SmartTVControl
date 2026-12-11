@@ -6,10 +6,19 @@ import type { DiscoveredTVPreview } from '@/types';
 
 export interface PairingStepViewProps {
   device: DiscoveredTVPreview;
+  prompted?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onCancel: () => void;
 }
 
-export function PairingStepView({ device, onCancel }: PairingStepViewProps) {
+export function PairingStepView({
+  device,
+  prompted = false,
+  error = null,
+  onRetry,
+  onCancel,
+}: PairingStepViewProps) {
   return (
     <View style={styles.container}>
       <View style={styles.headerCopy}>
@@ -23,17 +32,41 @@ export function PairingStepView({ device, onCancel }: PairingStepViewProps) {
 
       <View style={styles.centerStage}>
         <View style={styles.badge}>
-          <ActivityIndicator size="large" color={RemoraColors.accent} />
+          {error ? null : (
+            <ActivityIndicator size="large" color={RemoraColors.accent} />
+          )}
         </View>
 
         <View style={styles.statusCopy}>
           <AppText variant="sectionTitle" style={styles.centerText}>
-            Waiting for handshake
+            {error
+              ? 'Connection failed'
+              : prompted
+                ? 'Accept the request on your TV'
+                : 'Waiting for handshake'}
           </AppText>
+          {error ? (
+            <AppText variant="caption" tone="danger" style={styles.centerText}>
+              {error}
+            </AppText>
+          ) : null}
           <AppText variant="caption" tone="secondary" style={styles.centerText}>
             {`${device.brand} · ${device.model}`}
           </AppText>
         </View>
+
+        {error && onRetry ? (
+          <Pressable
+            onPress={onRetry}
+            hitSlop={12}
+            style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed]}
+            accessibilityRole="button"
+          >
+            <AppText variant="bodyMedium" tone="accent">
+              Try again
+            </AppText>
+          </Pressable>
+        ) : null}
 
         <Pressable
           onPress={onCancel}

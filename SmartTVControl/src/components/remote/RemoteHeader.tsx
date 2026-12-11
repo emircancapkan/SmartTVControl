@@ -9,11 +9,13 @@ import type { TVDevice } from '@/types';
 export interface RemoteHeaderProps {
   device: TVDevice;
   onSwitchDevicePress: () => void;
+  onPowerPress?: () => void;
 }
 
 export function RemoteHeader({
   device,
   onSwitchDevicePress,
+  onPowerPress,
 }: RemoteHeaderProps) {
   return (
     <View style={styles.container}>
@@ -43,6 +45,7 @@ export function RemoteHeader({
           <IconButton
             icon={<Power size={18} color={RemoraColors.danger} />}
             accessibilityLabel="Power"
+            onPress={onPowerPress}
             variant="danger"
             size={40}
           />
