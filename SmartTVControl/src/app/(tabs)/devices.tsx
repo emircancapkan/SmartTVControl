@@ -2,8 +2,11 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Plus, Tv } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
+import { useState, useMemo } from 'react';
 
 import { DeviceListItem } from '@/components/devices/DeviceListItem';
+import { DeleteConfirmDialog } from '@/components/devices/DeleteConfirmDialog';
+import { RenameDialog } from '@/components/devices/RenameDialog';
 import {
   AppHeader,
   AppText,
@@ -19,14 +22,47 @@ export default function DevicesTabScreen() {
   const devices = useDeviceStore((state) => state.devices);
   const toggleFavorite = useDeviceStore((state) => state.toggleFavorite);
   const removeDevice = useDeviceStore((state) => state.removeDevice);
+  const renameDevice = useDeviceStore((state) => state.renameDevice);
   const refreshShortcuts = useDeviceStore((state) => state.refreshShortcuts);
   const selectedDeviceId = useAppStore((state) => state.selectedDeviceId);
   const setSelectedDeviceId = useAppStore((state) => state.setSelectedDeviceId);
+
+  const [renameVisible, setRenameVisible] = useState(false);
+  const [deleteVisible, setDeleteVisible] = useState(false);
+  const [renameDeviceId, setRenameDeviceId] = useState<string | null>(null);
+  const [deleteDeviceId, setDeleteDeviceId] = useState<string | null>(null);
+
+  const renameTarget = useMemo(
+    () => (renameDeviceId ? devices.find((d) => d.id === renameDeviceId) ?? null : null),
+    [devices, renameDeviceId]
+  );
+  const deleteTarget = useMemo(
+    () => (deleteDeviceId ? devices.find((d) => d.id === deleteDeviceId) ?? null : null),
+    [devices, deleteDeviceId]
+  );
 
   const handleSelectDevice = async (deviceId: string) => {
     setSelectedDeviceId(deviceId);
     await refreshShortcuts(deviceId, db);
     router.push('/(tabs)/remote');
+  };
+
+  const handleRename = async (name: string) => {
+    if (!renameDeviceId) {
+      return;
+    }
+    setRenameVisible(false);
+    setRenameDeviceId(null);
+    await renameDevice(renameDeviceId, name, db);
+  };
+
+  const handleDelete = async () => {
+    if (!deleteDeviceId) {
+      return;
+    }
+    setDeleteVisible(false);
+    setDeleteDeviceId(null);
+    await removeDevice(deleteDeviceId, db);
   };
 
   return (
@@ -57,8 +93,7 @@ export default function DevicesTabScreen() {
             fullWidthButton={false}
           />
           <AppText variant="caption" tone="secondary" style={styles.footnote}>
-            Device storage is backed by local SQLite. TV pairing and live control
-            adapters will be connected in the next phase.
+            Device storage is backed by local SQLite.
           </AppText>
         </View>
       ) : (
@@ -77,13 +112,39 @@ export default function DevicesTabScreen() {
               onToggleFavorite={(id) => {
                 void toggleFavorite(id, db);
               }}
+              onRename={(id, currentName) => {
+                setRenameDeviceId(id);
+                setRenameVisible(true);
+              }}
               onDelete={(id) => {
-                void removeDevice(id, db);
+                setDeleteDeviceId(id);
+                setDeleteVisible(true);
               }}
             />
           ))}
         </View>
       )}
+
+      {renameTarget && (
+        <RenameDialog
+          visible={renameVisible}
+          device={renameTarget}
+          onCancel={() => {
+            setRenameVisible(false);
+            setRenameDeviceId(null);
+          }}
+          onSave={handleRename}
+        />
+      )}
+      <DeleteConfirmDialog
+        visible={deleteVisible}
+        deviceName={deleteTarget ? deleteTarget.name : 'this TV'}
+        onCancel={() => {
+          setDeleteVisible(false);
+          setDeleteDeviceId(null);
+        }}
+        onDelete={handleDelete}
+      />
     </ScreenContainer>
   );
 }

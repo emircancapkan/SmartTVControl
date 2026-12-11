@@ -15,12 +15,16 @@ import type { ConnectionType } from '@/types';
 export interface ScanStepViewProps {
   platformLabel: string;
   connectionType: ConnectionType;
+  isScanning?: boolean;
+  error?: string | null;
   onCancel: () => void;
 }
 
 export function ScanStepView({
   platformLabel,
   connectionType,
+  isScanning = true,
+  error,
   onCancel,
 }: ScanStepViewProps) {
   const pulse = useSharedValue(0);
@@ -47,6 +51,11 @@ export function ScanStepView({
             ? 'Point your phone toward the television infrared receiver.'
             : 'Keep the television switched on and on the same Wi-Fi network.'}
         </AppText>
+        {error ? (
+          <AppText variant="caption" tone="danger" style={styles.errorText}>
+            {error}
+          </AppText>
+        ) : null}
       </View>
 
       <View style={styles.centerStage}>
@@ -142,6 +151,10 @@ const styles = StyleSheet.create({
   },
   centerText: {
     textAlign: 'center',
+  },
+  errorText: {
+    textAlign: 'center',
+    marginTop: Spacing.one,
   },
   cancelButton: {
     paddingHorizontal: Spacing.four,

@@ -1,4 +1,4 @@
-import { Check, Star, Trash2, Tv } from 'lucide-react-native';
+import { Check, Pencil, Star, Trash2, Tv } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -16,6 +16,7 @@ export interface DeviceListItemProps {
   isSelected: boolean;
   onSelect: (device: TVDevice) => void;
   onToggleFavorite: (id: string) => void;
+  onRename: (id: string, name: string) => void;
   onDelete: (id: string) => void;
 }
 
@@ -24,8 +25,14 @@ export function DeviceListItem({
   isSelected,
   onSelect,
   onToggleFavorite,
+  onRename,
   onDelete,
 }: DeviceListItemProps) {
+  const platformLabel = PLATFORM_LABEL_MAP[device.platform];
+  const subtitleParts = [device.brand, device.model, platformLabel].filter(
+    Boolean
+  );
+
   return (
     <Pressable
       onPress={() => onSelect(device)}
@@ -53,17 +60,22 @@ export function DeviceListItem({
                 <StatusBadge label="ACTIVE" variant="accent" showDot />
               ) : null}
             </View>
-            <AppText variant="caption" tone="secondary" numberOfLines={1}>
-              {[device.brand, device.model, device.room]
-                .filter(Boolean)
-                .join(' · ') || PLATFORM_LABEL_MAP[device.platform]}
+            <AppText
+              variant="caption"
+              tone="secondary"
+              numberOfLines={1}
+              style={styles.subtitle}
+            >
+              {subtitleParts.join(' · ')}
             </AppText>
           </View>
         </View>
 
         <View style={styles.footer}>
           <StatusBadge
-            label={device.connectionType === 'ir' ? 'IR BLASTER' : 'WI-FI'}
+            label={
+              device.connectionType === 'ir' ? 'IR BLASTER' : 'WI-FI'
+            }
             variant="neutral"
           />
 
@@ -82,21 +94,28 @@ export function DeviceListItem({
               }
               onPress={() => onToggleFavorite(device.id)}
               accessibilityLabel={`Favorite ${device.name}`}
-              size={34}
+              size={30}
+              variant="surface"
+            />
+            <IconButton
+              icon={<Pencil size={16} color={RemoraColors.textSecondary} />}
+              onPress={() => onRename(device.id, device.name)}
+              accessibilityLabel={`Rename ${device.name}`}
+              size={30}
               variant="surface"
             />
             <IconButton
               icon={<Check size={16} color={RemoraColors.accent} />}
               onPress={() => onSelect(device)}
               accessibilityLabel={`Select ${device.name}`}
-              size={34}
+              size={30}
               variant={isSelected ? 'accent' : 'surface'}
             />
             <IconButton
               icon={<Trash2 size={16} color={RemoraColors.danger} />}
               onPress={() => onDelete(device.id)}
               accessibilityLabel={`Remove ${device.name}`}
-              size={34}
+              size={30}
               variant="danger"
             />
           </View>
@@ -139,6 +158,9 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   name: {
+    flex: 1,
+  },
+  subtitle: {
     flex: 1,
   },
   footer: {

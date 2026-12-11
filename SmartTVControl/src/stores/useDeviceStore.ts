@@ -27,6 +27,11 @@ export interface DeviceStoreState {
     db?: SQLiteDatabase
   ) => Promise<TVDevice>;
   removeDevice: (id: string, db?: SQLiteDatabase) => Promise<void>;
+  renameDevice: (
+    id: string,
+    name: string,
+    db?: SQLiteDatabase
+  ) => Promise<TVDevice>;
   toggleFavorite: (id: string, db?: SQLiteDatabase) => Promise<void>;
   refreshShortcuts: (
     deviceId?: string | null,
@@ -128,6 +133,42 @@ export const useDeviceStore = create<DeviceStoreState>((set, get) => ({
         error:
           error instanceof Error ? error.message : 'Failed to remove device.',
       });
+    }
+  },
+
+  renameDevice: async (id, name, providedDb) => {
+    set({ isLoading: true, error: null });
+    try {
+      const db = providedDb ?? (await getDatabase());
+      const existing = await deviceRepository.getById(db, id);
+      if (!existing) {
+        throw new Error('TV device not found.');
+      }
+
+      const saved = await deviceRepository.upsert(db, {
+        id,
+        name: name.trim(),
+        brand: existing.brand,
+        model: existing.model,
+        room: existing.room,
+        platform: existing.platform,
+        connectionType: existing.connectionType,
+        ipAddress: existing.ipAddress,
+        port: existing.port,
+        macAddress: existing.macAddress,
+        pairingToken: existing.pairingToken,
+        irProfileId: existing.irProfileId,
+        isFavorite: existing.isFavorite,
+      });
+
+      const devices = await deviceRepository.getAll(db);
+      set({ devices, isLoading: false });
+      return saved;
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to rename TV device.';
+      set({ isLoading: false, error: message });
+      throw error;
     }
   },
 
