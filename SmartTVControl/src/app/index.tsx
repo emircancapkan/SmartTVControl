@@ -1,98 +1,106 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Redirect, router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { OnboardingHero } from '@/components/onboarding/OnboardingHero';
+import { AppText, PrimaryButton, ScreenContainer } from '@/components/ui';
+import { RemoraColors, Spacing } from '@/constants/theme';
+import { useAppStore } from '@/stores';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+export default function WelcomeScreen() {
+  const hasHydrated = useAppStore((state) => state.hasHydrated);
+  const hasCompletedOnboarding = useAppStore(
+    (state) => state.hasCompletedOnboarding
   );
-}
+  const completeOnboarding = useAppStore((state) => state.completeOnboarding);
 
-export default function HomeScreen() {
+  if (hasHydrated && hasCompletedOnboarding) {
+    return <Redirect href="/(tabs)" />;
+  }
+
+  const handleGetStarted = () => {
+    completeOnboarding();
+    router.replace('/(tabs)');
+  };
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <ScreenContainer edges={['top', 'bottom', 'left', 'right']}>
+      <View style={styles.layout}>
+        <View style={styles.brandRow}>
+          <View style={styles.brandDot} />
+          <AppText variant="sectionTitle">Remora</AppText>
+        </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+        <View style={styles.centerBlock}>
+          <OnboardingHero />
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+          <View style={styles.copyBlock}>
+            <AppText variant="hero" style={styles.title}>
+              Your TV. Your Control.
+            </AppText>
+            <AppText
+              variant="body"
+              tone="secondary"
+              style={styles.subtitle}
+            >
+              One remote for every screen in your home — Android TV, Samsung
+              Tizen, LG webOS and Infrared receivers.
+            </AppText>
+          </View>
+        </View>
+
+        <View style={styles.footer}>
+          <PrimaryButton
+            label="Get Started"
+            onPress={handleGetStarted}
+            fullWidth
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+          <AppText variant="caption" tone="secondary" style={styles.note}>
+            Local-first configuration · No account required
+          </AppText>
+        </View>
+      </View>
+    </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  layout: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing.three,
+  },
+  brandRow: {
     flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    gap: Spacing.two,
   },
-  heroSection: {
+  brandDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: RemoraColors.accent,
+  },
+  centerBlock: {
     alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    gap: Spacing.five,
+    paddingHorizontal: Spacing.two,
+  },
+  copyBlock: {
+    alignItems: 'center',
+    gap: Spacing.sm,
   },
   title: {
     textAlign: 'center',
   },
-  code: {
-    textTransform: 'uppercase',
+  subtitle: {
+    textAlign: 'center',
+    maxWidth: 320,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  footer: {
+    gap: Spacing.sm,
+    alignItems: 'center',
+  },
+  note: {
+    textAlign: 'center',
   },
 });
